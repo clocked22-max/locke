@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 World Cup Draft Tracker</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #1a0505; --surface: #2a0a0a; --surface2: #340d0d; --border: #4a1515;
+  --text: #e8eaf0; --text2: #8090a8; --text3: #5a6a88;
+  --gold: #c9a84c; --green: #5cb85c; --red: #e05c5c;
+  --radius: 10px; --radius-sm: 6px;
+}
+body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+.app { max-width: 700px; margin: 0 auto; padding: 0 0 60px; }
+
+.header { padding: 22px 20px 0; margin-bottom: 4px; display: flex; align-items: flex-end; justify-content: space-between; }
+.header-left .eyebrow { font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+.header-left .htitle { font-size: 22px; font-weight: 800; line-height: 1.15; }
+.last-updated { font-size: 11px; color: var(--text3); text-align: right; line-height: 1.5; }
+
+.tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 20px; margin-top: 14px; }
+.tab { background: none; border: none; border-bottom: 2px solid transparent; padding: 9px 16px; font-size: 13px; font-weight: 700; color: var(--text3); cursor: pointer; font-family: inherit; transition: all .15s; margin-bottom: -1px; }
+.tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+.tab:hover { color: var(--text2); }
+.content { padding: 20px; }
+
+/* LEGEND */
+.legend { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 16px; }
+.legend-title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-bottom: 8px; }
+.legend-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.lpill { font-size: 11px; padding: 3px 9px; border-radius: 20px; background: var(--surface2); border: 1px solid var(--border); color: var(--text2); }
+.lpill b { color: var(--text); font-weight: 700; }
+
+/* LEADERBOARD */
+.lcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; position: relative; overflow: hidden; }
+.lcard.rank1 { border-color: var(--gold); }
+.lcard-bar { position: absolute; top: 0; left: 0; right: 0; height: 2.5px; }
+.lcard-inner { display: flex; align-items: flex-start; gap: 12px; }
+.rank-icon { font-size: 22px; width: 30px; flex-shrink: 0; padding-top: 2px; }
+.lcard-body { flex: 1; min-width: 0; }
+.lcard-name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.lcard-name { font-size: 18px; font-weight: 800; }
+.leading-pill { font-size: 10px; padding: 2px 7px; border-radius: 4px; background: rgba(201,168,76,.15); color: var(--gold); font-weight: 700; letter-spacing: 1px; border: 1px solid rgba(201,168,76,.3); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 11px; padding: 2px 9px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface2); color: var(--text3); }
+.chip.adv { background: #0f2a0e; border-color: #2a5a20; color: #7dcc5c; }
+.chip.champ { background: rgba(201,168,76,.12); border-color: rgba(201,168,76,.4); color: var(--gold); font-weight: 700; }
+.chip.elim { color: #3a4a58; text-decoration: line-through; }
+.pts-right { text-align: right; flex-shrink: 0; }
+.pts-num { font-size: 34px; font-weight: 900; line-height: 1; }
+.pts-lbl { font-size: 11px; color: var(--text3); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+.tie-note { font-size: 12px; color: var(--text3); text-align: center; margin-top: 12px; }
+
+/* TEAMS TAB */
+.owner-sec { margin-bottom: 20px; }
+.owner-hdr { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+.owner-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.owner-nm { font-size: 14px; font-weight: 800; }
+.owner-total { margin-left: auto; font-size: 13px; font-weight: 800; }
+.tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.tcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
+.tcard.dimmed { opacity: .4; }
+.tcard-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.tcard-name { font-size: 13px; font-weight: 700; }
+.tcard-name.cross { text-decoration: line-through; color: var(--text3); }
+.tcard-sub { font-size: 10px; margin-top: 2px; color: var(--green); }
+.tcard-sub.elim-sub { color: var(--red); }
+.tcard-pts { font-size: 17px; font-weight: 900; color: var(--text3); }
+.tcard-pts.lit { color: var(--gold); }
+
+/* PICKS TAB */
+.picks-info { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 16px; font-size: 13px; color: var(--text2); line-height: 1.7; }
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.pcard-hdr { padding: 12px 14px 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.pcard-name { font-size: 15px; font-weight: 800; }
+.pcard-pts { font-size: 19px; font-weight: 900; }
+.pcard-body { padding: 8px 12px; }
+.prow { display: flex; align-items: center; gap: 7px; padding: 5px 0; border-bottom: 1px solid rgba(30,42,64,.6); }
+.prow:last-child { border-bottom: none; }
+.pdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.pdot.idle { background: var(--border); }
+.pdot.adv { background: var(--green); }
+.pdot.champ { background: var(--gold); }
+.pdot.elim { background: #3a1a1a; }
+.pteam { font-size: 12px; flex: 1; color: var(--text); }
+.pteam.cross { text-decoration: line-through; color: var(--text3); }
+.ppts { font-size: 12px; font-weight: 700; color: var(--gold); }
+
+/* UPDATE TAB */
+.update-intro { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 18px; font-size: 13px; color: var(--text2); line-height: 1.6; }
+.update-intro strong { color: var(--text); }
+.update-owner-block { margin-bottom: 22px; }
+.update-owner-label { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.update-owner-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.update-owner-name { font-size: 14px; font-weight: 800; }
+.update-rows { display: flex; flex-direction: column; gap: 6px; }
+.update-row { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; }
+.update-team-name { font-size: 13px; font-weight: 700; flex: 1; min-width: 0; }
+.update-select {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+  border-radius: var(--radius-sm); padding: 5px 8px; font-size: 12px; font-family: inherit;
+  cursor: pointer; outline: none; min-width: 160px;
+}
+.update-select:focus { border-color: var(--gold); }
+.update-select.is-elim { border-color: #5a2020; color: var(--red); }
+.update-select.is-adv { border-color: #2a5a20; color: #7dcc5c; }
+.update-select.is-champ { border-color: rgba(201,168,76,.6); color: var(--gold); }
+
+.save-bar { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--border); padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
+.save-btn { background: var(--gold); border: none; color: #0a0e1a; border-radius: var(--radius-sm); padding: 11px 28px; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit; transition: background .15s; letter-spacing: 0.3px; }
+.save-btn:hover { background: #d4b05a; }
+.save-btn:active { transform: scale(0.98); }
+.save-confirm { font-size: 13px; color: var(--green); font-weight: 700; opacity: 0; transition: opacity .3s; }
+.save-confirm.show { opacity: 1; }
+.unsaved-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); display: none; flex-shrink: 0; }
+.unsaved-dot.show { display: block; }
+.unsaved-label { font-size: 12px; color: var(--text3); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <div class="eyebrow">2026 FIFA World Cup</div>
+      <div class="htitle">Draft Tracker</div>
+    </div>
+    <div class="last-updated" id="last-updated"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('leaderboard',this)">🏆 Standings</button>
+    <button class="tab" onclick="switchTab('teams',this)">⚽ Teams</button>
+    <button class="tab" onclick="switchTab('picks',this)">📋 Picks</button>
+    <button class="tab" onclick="switchTab('update',this)">✏️ Update</button>
+  </div>
+
+  <div class="content" id="content"></div>
+</div>
+
+<script>
+const C = {
+  Leo:    { color: "#c9a84c", teams: ["Mexico","South Korea","Canada","Switzerland","Uruguay","Spain"] },
+  Charlie:{ color: "#4fa3e0", teams: ["Scotland","Brazil","Morocco","Belgium","Egypt","Argentina"] },
+  Max:    { color: "#5cb85c", teams: ["Germany","Cote d'Ivoire","Japan","Netherlands","Croatia","England"] },
+  Ashlee: { color: "#e05c8a", teams: ["United States","France","Norway","Colombia","Portugal","Austria"] },
+};
+
+const RP = {"Round of 32":2,"Round of 16":4,"Quarterfinal":8,"Semifinal":12,"Final":18,"Champion":30};
+const RO = ["Round of 32","Round of 16","Quarterfinal","Semifinal","Final","Champion"];
+
+let tab = "leaderboard";
+let prog = JSON.parse(localStorage.getItem("wc2026_prog")||"{}");
+let lastUpdated = localStorage.getItem("wc2026_updated")||"";
+
+// draft state holds pending changes on the Update tab
+let draft = {};
+
+function save(newProg) {
+  prog = newProg;
+  const now = new Date();
+  lastUpdated = now.toLocaleDateString("en-CA",{month:"short",day:"numeric"}) + " at " + now.toLocaleTimeString("en-CA",{hour:"2-digit",minute:"2-digit"});
+  localStorage.setItem("wc2026_prog", JSON.stringify(prog));
+  localStorage.setItem("wc2026_updated", lastUpdated);
+  setLastUpdated();
+}
+
+function setLastUpdated() {
+  const el = document.getElementById("last-updated");
+  if (el) el.innerHTML = lastUpdated ? `Last updated<br>${lastUpdated}` : "";
+}
+
+function teamPts(t) { return (prog[t]||[]).filter(r=>r!=="eliminated").reduce((s,r)=>s+(RP[r]||0),0); }
+function elim(t) { return !!(prog[t]||[]).includes("eliminated"); }
+function highRound(t) {
+  const rs=(prog[t]||[]).filter(r=>r!=="eliminated");
+  let hi=-1,hr=null; for(const r of rs){const i=RO.indexOf(r);if(i>hi){hi=i;hr=r;}} return hr;
+}
+function scores() {
+  return Object.entries(C).map(([n,d])=>({n,pts:d.teams.reduce((s,t)=>s+teamPts(t),0),color:d.color})).sort((a,b)=>b.pts-a.pts);
+}
+
+// Convert prog entry to a single select value
+function progToVal(t) {
+  const rounds = prog[t]||[];
+  if (rounds.includes("eliminated")) return "eliminated";
+  const hi = highRound(t);
+  return hi || "active";
+}
+
+// Convert select value to prog array
+function valToProg(v) {
+  if (v === "active") return [];
+  if (v === "eliminated") return ["eliminated"];
+  // Include all rounds up to and including selected
+  const idx = RO.indexOf(v);
+  return RO.slice(0, idx+1);
+}
+
+function switchTab(t, el) {
+  tab = t;
+  if (t === "update") initDraft();
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  el.classList.add("active");
+  render();
+}
+
+function initDraft() {
+  // Seed draft with current prog values
+  draft = {};
+  for (const [, d] of Object.entries(C)) {
+    for (const team of d.teams) {
+      draft[team] = progToVal(team);
+    }
+  }
+}
+
+function onSelectChange(team, val) {
+  draft[team] = val;
+  // Style the select
+  const sel = document.querySelector(`select[data-team="${CSS.escape(team)}"]`);
+  if (sel) {
+    sel.className = "update-select" + (val==="eliminated"?" is-elim":val==="Champion"?" is-champ":val!=="active"?" is-adv":"");
+  }
+  // Show unsaved indicator
+  document.getElementById("unsaved-dot").classList.add("show");
+  document.getElementById("unsaved-label").textContent = "Unsaved changes";
+}
+
+function saveUpdate() {
+  const newProg = {};
+  for (const [team, val] of Object.entries(draft)) {
+    const arr = valToProg(val);
+    if (arr.length > 0) newProg[team] = arr;
+  }
+  save(newProg);
+  document.getElementById("unsaved-dot").classList.remove("show");
+  document.getElementById("unsaved-label").textContent = "";
+  const confirm = document.getElementById("save-confirm");
+  confirm.classList.add("show");
+  setTimeout(()=>confirm.classList.remove("show"), 2000);
+  // Re-render other tabs will pick up new prog; update tab stays
+}
+
+function render() {
+  document.getElementById("content").innerHTML =
+    tab==="leaderboard" ? rLeader() :
+    tab==="teams"        ? rTeams()  :
+    tab==="picks"        ? rPicks()  :
+                           rUpdate();
+  setLastUpdated();
+}
+
+function rLeader() {
+  const sc=scores();
+  const pills=RO.map(r=>`<div class="lpill"><b>${RP[r]}pt</b> ${r}</div>`).join("");
+  const cards=sc.map(({n,pts,color},i)=>{
+    const d=C[n];
+    const chips=d.teams.map(t=>{
+      const hi=highRound(t),el=elim(t);
+      const cls=hi==="Champion"?"champ":hi?"adv":el?"elim":"";
+      const lbl=hi==="Champion"?"🏆 "+t:hi?t+" ✓":el?t+" ✗":t;
+      return `<span class="chip ${cls}">${lbl}</span>`;
+    }).join("");
+    const bar=i===0&&pts>0?`<div class="lcard-bar" style="background:${color}"></div>`:"";
+    const badge=i===0&&pts>0?`<span class="leading-pill">LEADING</span>`:"";
+    const ri=i===0?"🥇":i===1?"🥈":i===2?"🥉":`${i+1}`;
+    return `<div class="lcard ${i===0?"rank1":""}">${bar}<div class="lcard-inner">
+      <div class="rank-icon">${ri}</div>
+      <div class="lcard-body">
+        <div class="lcard-name-row"><span class="lcard-name" style="color:${color}">${n}</span>${badge}</div>
+        <div class="chips">${chips}</div>
+      </div>
+      <div class="pts-right"><div class="pts-num" style="color:${color}">${pts}</div><div class="pts-lbl">pts</div></div>
+    </div></div>`;
+  }).join("");
+  return `<div class="legend"><div class="legend-title">Point system — knockout rounds only</div><div class="legend-pills">${pills}</div></div>${cards}<div class="tie-note">Tiebreaker: whoever drafted the Champion wins 🏆</div>`;
+}
+
+function rTeams() {
+  return Object.entries(C).map(([n,d])=>{
+    const tot=d.teams.reduce((s,t)=>s+teamPts(t),0);
+    const cards=d.teams.map(t=>{
+      const hi=highRound(t),el=elim(t),pts=teamPts(t);
+      const sub=hi?`<div class="tcard-sub">${hi}</div>`:el?`<div class="tcard-sub elim-sub">Eliminated</div>`:"";
+      return `<div class="tcard ${el?"dimmed":""}">
+        <div class="tcard-top">
+          <div><div class="tcard-name ${el?"cross":""}">${t}</div>${sub}</div>
+          <div class="tcard-pts ${pts>0?"lit":""}">${pts>0?"+"+pts:"—"}</div>
+        </div></div>`;
+    }).join("");
+    return `<div class="owner-sec"><div class="owner-hdr">
+      <div class="owner-dot" style="background:${d.color}"></div>
+      <div class="owner-nm" style="color:${d.color}">${n}</div>
+      <div class="owner-total" style="color:${d.color}">${tot} pts</div>
+    </div><div class="tgrid">${cards}</div></div>`;
+  }).join("");
+}
+
+function rPicks() {
+  const sc=scores(); const sm={};sc.forEach(x=>sm[x.n]=x.pts);
+  const cards=Object.entries(C).map(([n,d])=>{
+    const pts=sm[n];
+    const rows=d.teams.map(t=>{
+      const hi=highRound(t),el=elim(t),tp=teamPts(t);
+      const dc=hi==="Champion"?"champ":hi?"adv":el?"elim":"idle";
+      return `<div class="prow"><div class="pdot ${dc}"></div><span class="pteam ${el?"cross":""}">${t}</span>${tp>0?`<span class="ppts">+${tp}</span>`:""}</div>`;
+    }).join("");
+    return `<div class="pcard"><div class="pcard-hdr" style="border-top:3px solid ${d.color}">
+      <div class="pcard-name" style="color:${d.color}">${n}</div>
+      <div class="pcard-pts" style="color:${d.color}">${pts} pts</div>
+    </div><div class="pcard-body">${rows}</div></div>`;
+  }).join("");
+  return `<div class="picks-info">Each contestant drew 3 pools and selected up to 6 teams. Points awarded in knockout rounds only — no group stage points. Tiebreaker: whoever drafted the Champion wins.</div><div class="pgrid">${cards}</div>`;
+}
+
+function rUpdate() {
+  const blocks = Object.entries(C).map(([n,d])=>{
+    const rows = d.teams.map(t=>{
+      const val = draft[t] || "active";
+      const selCls = "update-select" + (val==="eliminated"?" is-elim":val==="Champion"?" is-champ":val!=="active"?" is-adv":"");
+      const opts = [
+        `<option value="active" ${val==="active"?"selected":""}>Still in tournament</option>`,
+        `<option value="eliminated" ${val==="eliminated"?"selected":""}>✗ Eliminated</option>`,
+        `<optgroup label="Advanced to...">`,
+        ...RO.map(r=>`<option value="${r}" ${val===r?"selected":""}>${r} (+${RO.slice(0,RO.indexOf(r)+1).reduce((s,x)=>s+RP[x],0)}pts total)</option>`),
+        `</optgroup>`
+      ].join("");
+      const safeTeam = t.replace(/"/g,"&quot;");
+      return `<div class="update-row">
+        <div class="update-team-name">${t}</div>
+        <select class="${selCls}" data-team="${safeTeam}" onchange="onSelectChange('${t.replace(/'/g,"\\'")}', this.value)">${opts}</select>
+      </div>`;
+    }).join("");
+    return `<div class="update-owner-block">
+      <div class="update-owner-label">
+        <div class="update-owner-dot" style="background:${d.color}"></div>
+        <div class="update-owner-name" style="color:${d.color}">${n}</div>
+      </div>
+      <div class="update-rows">${rows}</div>
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="update-intro">
+      Set each team's furthest round reached. Points are cumulative — selecting <strong>Quarterfinal</strong> awards R32 + R16 + QF points automatically. Hit <strong>Save Results</strong> when done.
+    </div>
+    ${blocks}
+    <div class="save-bar">
+      <button class="save-btn" onclick="saveUpdate()">Save Results</button>
+      <div class="unsaved-dot" id="unsaved-dot"></div>
+      <div class="unsaved-label" id="unsaved-label"></div>
+      <span class="save-confirm" id="save-confirm">✓ Saved!</span>
+    </div>`;
+}
+
+// Init
+initDraft();
+render();
+</script>
+</body>
+</html>
